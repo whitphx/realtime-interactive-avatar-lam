@@ -24,6 +24,9 @@ export function useRealtimeSession() {
   const [error, setError] = useState<string | null>(null);
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
   const [emotion, setEmotion] = useState<EmotionCue | null>(null);
+  // The assistant audio track, exposed so the audio2expression transport can
+  // tap the same stream that drives playback.
+  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const dcRef = useRef<RTCDataChannel | null>(null);
@@ -54,6 +57,7 @@ export function useRealtimeSession() {
       audioElRef.current = null;
     }
 
+    setRemoteStream(null);
     setStatus("idle");
   }, []);
 
@@ -142,6 +146,7 @@ export function useRealtimeSession() {
       pc.ontrack = (e) => {
         const [stream] = e.streams;
         audioEl.srcObject = stream;
+        setRemoteStream(stream);
 
         const ctx = new AudioContext();
         const source = ctx.createMediaStreamSource(stream);
@@ -218,6 +223,7 @@ export function useRealtimeSession() {
     error,
     transcript,
     emotion,
+    remoteStream,
     connect,
     disconnect,
     getOutputLevel,

@@ -1,9 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AvatarStage } from "./avatar/AvatarStage";
 import { OutputLevelMeter } from "./avatar/OutputLevelMeter";
 import { playArkitSequence } from "./avatar/playArkitSequence";
 import { useExpressionSource } from "./avatar/useExpressionSource";
 import { useReconstruction } from "./avatar/useReconstruction";
+import { Audio2ExpressionTransport } from "./realtime/audio2expression";
+import { createSpeechLikeStream } from "./realtime/testTone";
 import { useRealtimeSession } from "./realtime/useRealtimeSession";
 import "./App.css";
 
@@ -16,6 +18,9 @@ const STATUS_LABEL: Record<string, string> = {
 
 const DEFAULT_ASSET_URL = import.meta.env.VITE_AVATAR_ASSET_URL ?? null;
 const TEST_EXPRESSION_URL = import.meta.env.VITE_EXPRESSION_TEST_URL as
+  | string
+  | undefined;
+const AUDIO2EXP_WS_URL = import.meta.env.VITE_AUDIO2EXP_WS_URL as
   | string
   | undefined;
 
@@ -33,6 +38,7 @@ function App() {
     error,
     transcript,
     emotion,
+    remoteStream,
     connect,
     disconnect,
     getOutputLevel,
@@ -41,12 +47,26 @@ function App() {
   const [assetUrl] = useState<string | null>(initialAssetUrl);
   const reconstruction = useReconstruction();
   const expression = useExpressionSource();
+  const transport = useMemo(
+    () => new Audio2ExpressionTransport(expression),
+    [expression],
+  );
 
   const stopTestRef = useRef<(() => void) | null>(null);
   const [testing, setTesting] = useState(false);
+  const lipTestRef = useRef<{ stop: () => void } | null>(null);
+  const [lipTesting, setLipTesting] = useState(false);
 
   const isLive = status === "connected";
   const isBusy = status === "connecting";
+
+  // Live lip-sync: stream the assistant audio to the audio2expression service
+  // and let the returned ARKit frames drive the face.
+  useEffect(() => {
+    if (!AUDIO2EXP_WS_URL || !isLive || !remoteStream) return;
+    void transport.start(AUDIO2EXP_WS_URL, remoteStream);
+    return () => transport.stop();
+  }, [isLive, remoteStream, transport]);
 
   async function onPhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -72,6 +92,21 @@ function App() {
       loop: true,
     });
     setTesting(true);
+  }
+
+  async function toggleTestLipSync() {
+    if (lipTestRef.current) {
+      transport.stop();
+      lipTestRef.current.stop();
+      lipTestRef.current = null;
+      setLipTesting(false);
+      return;
+    }
+    if (!AUDIO2EXP_WS_URL) return;
+    const tone = createSpeechLikeStream();
+    lipTestRef.current = tone;
+    await transport.start(AUDIO2EXP_WS_URL, tone.stream);
+    setLipTesting(true);
   }
 
   return (
@@ -118,6 +153,16 @@ function App() {
                 aria-pressed={testing}
               >
                 {testing ? "Stop test" : "Test face"}
+              </button>
+            )}
+            {AUDIO2EXP_WS_URL && (
+              <button
+                type="button"
+                className="test-face-btn"
+                onClick={toggleTestLipSync}
+                aria-pressed={lipTesting}
+              >
+                {lipTesting ? "Stop lip-sync" : "Test lip-sync"}
               </button>
             )}
           </div>

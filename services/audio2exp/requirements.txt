@@ -1,0 +1,6 @@
+fastapi>=0.115
+uvicorn[standard]>=0.32
+numpy>=1.26
+websockets>=13
+# Plus LAM_Audio2Expression's own deps (torch + CUDA, etc.) — install per its
+# scripts/install/install_cu121.sh. Pin those in the GPU image, not here.
