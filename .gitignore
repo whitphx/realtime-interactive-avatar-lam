@@ -35,3 +35,4 @@ public/avatar/*.zip
 *.njsproj
 *.sln
 *.sw?
+public/avatar/*.json
