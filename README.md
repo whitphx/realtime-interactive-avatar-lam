@@ -62,8 +62,9 @@ Alternatively, drop a pre-made LAM `.zip` into `public/avatar/` and set
 |---|---|---|
 | 0 | Voice loop — token endpoint + Realtime WebRTC | ✅ done |
 | 1 | Static LAM head rendered in-browser | ✅ done (needs an asset) |
-| 2 | Reconstruction service — photo upload → cached LAM `.zip` | ✅ done (orchestrator; GPU backend via `LAM_INFERENCE_URL`) |
-| 3 | Lip-sync — audio → ARKit coeffs → drive `LAM_WebRender` | ⬜ next |
+| 2 | Reconstruction service — photo upload → cached LAM `.zip` (reloads to swap) | ✅ done (orchestrator; GPU backend via `LAM_INFERENCE_URL`) |
+| 3a | Expression rig — push per-frame ARKit weights into `LAM_WebRender` | ✅ done (verified driving the real avatar with a canned sequence) |
+| 3b | Audio2Expression — stream OpenAI audio → ARKit coeffs (GPU service) | ⬜ next (client transport + GPU service skeleton) |
 | 4 | Expressions — `set_emotion` tool → avatar face | ⬜ (event plumbing already in place) |
 | 5 | Polish — blink/idle motion, barge-in, listening/speaking states | ⬜ |
 

@@ -13,7 +13,14 @@ type LoadState = "empty" | "loading" | "ready" | "missing";
  * per-frame ARKit expression drive (fed by the audio analyser) lands in Phase 3,
  * which `rendererRef` is the handle for.
  */
-export function AvatarStage({ assetUrl }: { assetUrl: string | null }) {
+export function AvatarStage({
+  assetUrl,
+  getExpressionData,
+}: {
+  assetUrl: string | null;
+  /** Polled by the renderer each frame for ARKit weights (lip-sync/expression). */
+  getExpressionData?: () => Record<string, number> | undefined;
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<GaussianSplatRenderer | null>(null);
   const [load, setLoad] = useState<LoadState>(assetUrl ? "loading" : "empty");
@@ -41,7 +48,9 @@ export function AvatarStage({ assetUrl }: { assetUrl: string | null }) {
       }
 
       try {
-        const renderer = await GaussianSplatRenderer.getInstance(el, url);
+        const renderer = await GaussianSplatRenderer.getInstance(el, url, {
+          getExpressionData,
+        });
         // getInstance resolves `undefined` on an asset it can't parse (rather
         // than rejecting), so a null renderer is also the "missing" state.
         if (cancelled) {
@@ -67,7 +76,7 @@ export function AvatarStage({ assetUrl }: { assetUrl: string | null }) {
       rendererRef.current?.dispose?.();
       rendererRef.current = null;
     };
-  }, [assetUrl]);
+  }, [assetUrl, getExpressionData]);
 
   return (
     <div className="avatar-stage">

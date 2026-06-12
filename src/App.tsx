@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AvatarStage } from "./avatar/AvatarStage";
 import { OutputLevelMeter } from "./avatar/OutputLevelMeter";
+import { playArkitSequence } from "./avatar/playArkitSequence";
+import { useExpressionSource } from "./avatar/useExpressionSource";
 import { useReconstruction } from "./avatar/useReconstruction";
 import { useRealtimeSession } from "./realtime/useRealtimeSession";
 import "./App.css";
@@ -13,6 +15,17 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const DEFAULT_ASSET_URL = import.meta.env.VITE_AVATAR_ASSET_URL ?? null;
+const TEST_EXPRESSION_URL = import.meta.env.VITE_EXPRESSION_TEST_URL as
+  | string
+  | undefined;
+
+/** Avatar swaps can't hot-reload (singleton renderer), so reconstruct reloads. */
+function initialAssetUrl(): string | null {
+  return (
+    new URLSearchParams(window.location.search).get("avatar") ??
+    DEFAULT_ASSET_URL
+  );
+}
 
 function App() {
   const {
@@ -25,8 +38,12 @@ function App() {
     getOutputLevel,
   } = useRealtimeSession();
 
-  const [assetUrl, setAssetUrl] = useState<string | null>(DEFAULT_ASSET_URL);
+  const [assetUrl] = useState<string | null>(initialAssetUrl);
   const reconstruction = useReconstruction();
+  const expression = useExpressionSource();
+
+  const stopTestRef = useRef<(() => void) | null>(null);
+  const [testing, setTesting] = useState(false);
 
   const isLive = status === "connected";
   const isBusy = status === "connecting";
@@ -35,19 +52,42 @@ function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     const url = await reconstruction.reconstruct(file);
-    if (url) setAssetUrl(url);
+    if (!url) return;
+    // The renderer is a singleton that ignores asset changes, so swap by
+    // reloading the page with the new asset in the query string.
+    const params = new URLSearchParams(window.location.search);
+    params.set("avatar", url);
+    window.location.search = params.toString();
+  }
+
+  async function toggleTestFace() {
+    if (stopTestRef.current) {
+      stopTestRef.current();
+      stopTestRef.current = null;
+      setTesting(false);
+      return;
+    }
+    if (!TEST_EXPRESSION_URL) return;
+    stopTestRef.current = await playArkitSequence(expression, TEST_EXPRESSION_URL, {
+      loop: true,
+    });
+    setTesting(true);
   }
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>Realtime Interactive Avatar</h1>
-        <p className="subtitle">Phase 2 — reconstruct from a photo &amp; talk</p>
+        <p className="subtitle">Phase 3 — avatar expression rig</p>
       </header>
 
       <main className="app-main">
         <section className="stage-pane" aria-label="Avatar">
-          <AvatarStage key={assetUrl ?? "none"} assetUrl={assetUrl} />
+          <AvatarStage
+            key={assetUrl ?? "none"}
+            assetUrl={assetUrl}
+            getExpressionData={expression.getExpressionData}
+          />
         </section>
 
         <section className="control-pane" aria-label="Session">
@@ -65,15 +105,20 @@ function App() {
             {reconstruction.status === "uploading" && (
               <span className="upload-status">Reconstructing…</span>
             )}
-            {reconstruction.status === "done" && (
-              <span className="upload-status">
-                Ready{reconstruction.cached ? " (cached)" : ""}
-              </span>
-            )}
             {reconstruction.status === "error" && (
               <span className="upload-status error-line" role="alert">
                 {reconstruction.error}
               </span>
+            )}
+            {TEST_EXPRESSION_URL && (
+              <button
+                type="button"
+                className="test-face-btn"
+                onClick={toggleTestFace}
+                aria-pressed={testing}
+              >
+                {testing ? "Stop test" : "Test face"}
+              </button>
             )}
           </div>
 
