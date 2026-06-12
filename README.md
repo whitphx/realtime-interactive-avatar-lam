@@ -45,10 +45,16 @@ cp .env.example .env      # then put your OpenAI API key in OPENAI_API_KEY
 pnpm dev                  # http://localhost:5173
 ```
 
-To render an actual avatar, drop a LAM `.zip` asset into `public/avatar/`
-(default `sample.zip`) — see [`public/avatar/README.md`](public/avatar/README.md).
-Without one, the voice loop, transcript, and audio-level meter still work; the
-stage just shows a "no asset" placeholder.
+To generate an avatar from a photo, point `LAM_INFERENCE_URL` (in `.env`) at a
+LAM GPU backend — a self-hosted `app_lam.py`, a Modal/RunPod endpoint, etc. The
+server POSTs raw image bytes there and expects the LAM `.zip` back; it then
+content-addresses and caches the result under `.cache/avatars/`. Without a
+backend, `/api/reconstruct` returns a clean 503 and the rest of the app (voice
+loop, transcript, level meter, upload UI) still works.
+
+Alternatively, drop a pre-made LAM `.zip` into `public/avatar/` and set
+`VITE_AVATAR_ASSET_URL` to load it on startup — see
+[`public/avatar/README.md`](public/avatar/README.md).
 
 ## Build phases
 
@@ -56,8 +62,8 @@ stage just shows a "no asset" placeholder.
 |---|---|---|
 | 0 | Voice loop — token endpoint + Realtime WebRTC | ✅ done |
 | 1 | Static LAM head rendered in-browser | ✅ done (needs an asset) |
-| 2 | Backend reconstruction service (single photo → LAM `.zip`) | ⬜ next |
-| 3 | Lip-sync — audio → ARKit coeffs → drive `LAM_WebRender` | ⬜ |
+| 2 | Reconstruction service — photo upload → cached LAM `.zip` | ✅ done (orchestrator; GPU backend via `LAM_INFERENCE_URL`) |
+| 3 | Lip-sync — audio → ARKit coeffs → drive `LAM_WebRender` | ⬜ next |
 | 4 | Expressions — `set_emotion` tool → avatar face | ⬜ (event plumbing already in place) |
 | 5 | Polish — blink/idle motion, barge-in, listening/speaking states | ⬜ |
 

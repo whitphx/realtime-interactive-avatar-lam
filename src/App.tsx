@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { AvatarStage } from "./avatar/AvatarStage";
 import { OutputLevelMeter } from "./avatar/OutputLevelMeter";
+import { useReconstruction } from "./avatar/useReconstruction";
 import { useRealtimeSession } from "./realtime/useRealtimeSession";
 import "./App.css";
 
@@ -9,6 +11,8 @@ const STATUS_LABEL: Record<string, string> = {
   connected: "Live",
   error: "Error",
 };
+
+const DEFAULT_ASSET_URL = import.meta.env.VITE_AVATAR_ASSET_URL ?? null;
 
 function App() {
   const {
@@ -21,22 +25,58 @@ function App() {
     getOutputLevel,
   } = useRealtimeSession();
 
+  const [assetUrl, setAssetUrl] = useState<string | null>(DEFAULT_ASSET_URL);
+  const reconstruction = useReconstruction();
+
   const isLive = status === "connected";
   const isBusy = status === "connecting";
+
+  async function onPhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = await reconstruction.reconstruct(file);
+    if (url) setAssetUrl(url);
+  }
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>Realtime Interactive Avatar</h1>
-        <p className="subtitle">Phase 0 + 1 — voice loop &amp; static LAM head</p>
+        <p className="subtitle">Phase 2 — reconstruct from a photo &amp; talk</p>
       </header>
 
       <main className="app-main">
         <section className="stage-pane" aria-label="Avatar">
-          <AvatarStage />
+          <AvatarStage key={assetUrl ?? "none"} assetUrl={assetUrl} />
         </section>
 
         <section className="control-pane" aria-label="Session">
+          <div className="upload-row">
+            <label className="upload-label" htmlFor="photo-input">
+              Avatar photo
+            </label>
+            <input
+              id="photo-input"
+              type="file"
+              accept="image/*"
+              onChange={onPhotoChange}
+              disabled={reconstruction.status === "uploading"}
+            />
+            {reconstruction.status === "uploading" && (
+              <span className="upload-status">Reconstructing…</span>
+            )}
+            {reconstruction.status === "done" && (
+              <span className="upload-status">
+                Ready{reconstruction.cached ? " (cached)" : ""}
+              </span>
+            )}
+            {reconstruction.status === "error" && (
+              <span className="upload-status error-line" role="alert">
+                {reconstruction.error}
+              </span>
+            )}
+          </div>
+
           <div className="control-row">
             <button
               type="button"

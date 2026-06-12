@@ -19,6 +19,9 @@ dist-ssr
 # Verification artifacts (Playwright MCP)
 .playwright-mcp
 
+# Reconstructed avatar asset cache
+.cache
+
 # Avatar assets (large binaries — drop your own LAM .zip in public/avatar/)
 public/avatar/*.zip
 

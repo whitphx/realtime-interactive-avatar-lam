@@ -70,6 +70,25 @@
   flex-direction: column;
   gap: 1rem;
 }
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--border);
+}
+.upload-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.upload-status {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 .control-row {
   display: flex;
   align-items: center;
