@@ -1,0 +1,87 @@
+# Realtime Interactive Avatar
+
+A real-time, browser-based interactive avatar: you speak, an AI replies by voice,
+and an on-screen avatar lip-syncs and emotes in sync with the reply.
+
+Voice I/O is handled by the **OpenAI Realtime API** (over WebRTC). This project
+builds everything else: single-image face reconstruction (backend, later),
+in-browser rendering, lip-sync, and expression control.
+
+> Full technical rationale and the model/stack survey:
+> [`docs/research/avatar-stack-research.md`](docs/research/avatar-stack-research.md).
+
+## Architecture
+
+```
+RECONSTRUCTION  (backend, GPU, one-time per avatar — Phase 2)
+   photo ──► LAM ──► animatable 3D-Gaussian head (.zip)  ──► CDN/cache
+─────────────────────────────────────────────────────────────────────
+RUNTIME  (browser, per session)
+   🎤 mic ─► OpenAI Realtime (WebRTC) ─► AI audio + data channel
+                       │                          │ set_emotion tool calls
+       AI audio ───────┼─► 🔊 speaker             │
+                       └─► AnalyserNode ─► (audio2expression, Phase 3)
+                                                  ▼
+                              LAM_WebRender ◄── ARKit coeffs ── deform/render
+   token endpoint: mints ephemeral OpenAI keys (the API key never reaches the browser)
+```
+
+The key scaling property: the heavy GPU work (reconstruction) is **one-time and
+stateless**; runtime rendering happens **client-side**, so concurrent sessions
+cost ~no server GPU. See the research doc for the full scaling argument.
+
+## Stack
+
+- **Vite + React + TypeScript**
+- **OpenAI Realtime API** over WebRTC (`gpt-realtime-2`)
+- **LAM** open stack (Apache-2.0) — `gaussian-splat-renderer-for-lam` (LAM_WebRender)
+  for in-browser Gaussian-splat rendering
+
+## Setup
+
+```bash
+pnpm install
+cp .env.example .env      # then put your OpenAI API key in OPENAI_API_KEY
+pnpm dev                  # http://localhost:5173
+```
+
+To render an actual avatar, drop a LAM `.zip` asset into `public/avatar/`
+(default `sample.zip`) — see [`public/avatar/README.md`](public/avatar/README.md).
+Without one, the voice loop, transcript, and audio-level meter still work; the
+stage just shows a "no asset" placeholder.
+
+## Build phases
+
+| Phase | Scope | Status |
+|---|---|---|
+| 0 | Voice loop — token endpoint + Realtime WebRTC | ✅ done |
+| 1 | Static LAM head rendered in-browser | ✅ done (needs an asset) |
+| 2 | Backend reconstruction service (single photo → LAM `.zip`) | ⬜ next |
+| 3 | Lip-sync — audio → ARKit coeffs → drive `LAM_WebRender` | ⬜ |
+| 4 | Expressions — `set_emotion` tool → avatar face | ⬜ (event plumbing already in place) |
+| 5 | Polish — blink/idle motion, barge-in, listening/speaking states | ⬜ |
+
+What's wired today: the data channel already parses the assistant transcript and
+`set_emotion` calls (surfaced in the UI), and the assistant audio is already
+tapped by an `AnalyserNode` (the live level meter) — that tap is the seam Phase 3
+feeds into the audio2expression model.
+
+## Layout
+
+```
+server/
+  mint-token.ts          framework-agnostic: photo → ephemeral Realtime token
+  vite-token-plugin.ts   dev adapter exposing POST /api/token (→ serverless fn for prod)
+src/
+  realtime/useRealtimeSession.ts   WebRTC session: mic in, audio out, events
+  avatar/AvatarStage.tsx           mounts LAM_WebRender, renders the head
+  avatar/OutputLevelMeter.tsx      live RMS meter (proves the lip-sync tap)
+  App.tsx                          UI wiring
+```
+
+## ⚠️ Licensing note
+
+LAM's code/weights are Apache-2.0, but the **FLAME 3DMM** underpinning this class
+of models carries a **research-only license**. Fine for this experimental
+project; **clear FLAME licensing before any commercial/public deployment.** Details:
+[`docs/research/avatar-stack-research.md`](docs/research/avatar-stack-research.md).
