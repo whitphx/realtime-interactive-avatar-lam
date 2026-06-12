@@ -16,10 +16,13 @@ type LoadState = "empty" | "loading" | "ready" | "missing";
 export function AvatarStage({
   assetUrl,
   getExpressionData,
+  getChatState,
 }: {
   assetUrl: string | null;
   /** Polled by the renderer each frame for ARKit weights (lip-sync/expression). */
   getExpressionData?: () => Record<string, number> | undefined;
+  /** Polled by the renderer each frame for the conversational state (animations). */
+  getChatState?: () => string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<GaussianSplatRenderer | null>(null);
@@ -50,6 +53,7 @@ export function AvatarStage({
       try {
         const renderer = await GaussianSplatRenderer.getInstance(el, url, {
           getExpressionData,
+          getChatState,
         });
         // getInstance resolves `undefined` on an asset it can't parse (rather
         // than rejecting), so a null renderer is also the "missing" state.
@@ -76,7 +80,7 @@ export function AvatarStage({
       rendererRef.current?.dispose?.();
       rendererRef.current = null;
     };
-  }, [assetUrl, getExpressionData]);
+  }, [assetUrl, getExpressionData, getChatState]);
 
   return (
     <div className="avatar-stage">

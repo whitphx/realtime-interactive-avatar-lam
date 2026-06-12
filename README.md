@@ -66,24 +66,29 @@ Alternatively, drop a pre-made LAM `.zip` into `public/avatar/` and set
 | 3a | Expression rig — push per-frame ARKit weights into `LAM_WebRender` | ✅ done (verified driving the real avatar with a canned sequence) |
 | 3b | Audio2Expression — stream audio → ARKit coeffs → drive face | ✅ client transport done (verified both directions vs a mock); GPU service is a deployable skeleton in `services/audio2exp/` |
 | 4 | Expressions — `set_emotion` tool → avatar face | ✅ done (emotion presets blended under lip-sync, smoothed; verified) |
-| 5 | Polish — blink/idle motion, barge-in, listening/speaking states | ⬜ next |
+| 5 | Polish — idle motion, listening/speaking states, barge-in | ✅ done (idle anim via the renderer's built-in `getChatState`; state machine + badge; barge-in on server-VAD events) |
 
-What's wired today: the data channel already parses the assistant transcript and
-`set_emotion` calls (surfaced in the UI), and the assistant audio is already
-tapped by an `AnalyserNode` (the live level meter) — that tap is the seam Phase 3
-feeds into the audio2expression model.
+The one remaining external dependency is the **LAM_Audio2Expression GPU model**:
+the client transport, mock, and service skeleton are all in place; dropping the
+real model into `services/audio2exp/` and pointing `VITE_AUDIO2EXP_WS_URL` at it
+turns on phoneme-accurate lip-sync (verify on a GPU host).
 
 ## Layout
 
 ```
 server/
-  mint-token.ts          framework-agnostic: photo → ephemeral Realtime token
-  vite-token-plugin.ts   dev adapter exposing POST /api/token (→ serverless fn for prod)
+  mint-token.ts                 framework-agnostic: photo → ephemeral Realtime token
+  reconstruct.ts                photo → cached LAM .zip (pluggable GPU backend)
+  vite-*-plugin.ts              dev adapters: /api/token, /api/reconstruct, mock audio2exp
 src/
-  realtime/useRealtimeSession.ts   WebRTC session: mic in, audio out, events
-  avatar/AvatarStage.tsx           mounts LAM_WebRender, renders the head
-  avatar/OutputLevelMeter.tsx      live RMS meter (proves the lip-sync tap)
+  realtime/useRealtimeSession.ts   WebRTC session: mic in, audio out, events, barge-in
+  realtime/audio2expression.ts     audio → WS → ARKit frames transport
+  avatar/AvatarStage.tsx           mounts LAM_WebRender (expression + chat-state drive)
+  avatar/useExpressionSource.ts    emotion base + lip-sync layers → ARKit weights
+  avatar/emotionExpressions.ts     set_emotion → ARKit presets
+  avatar/useAvatarState.ts         idle/listening/speaking → renderer animations
   App.tsx                          UI wiring
+services/audio2exp/             deployable LAM_Audio2Expression GPU service skeleton
 ```
 
 ## ⚠️ Licensing note

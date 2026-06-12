@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AvatarStage } from "./avatar/AvatarStage";
 import { emotionToExpression } from "./avatar/emotionExpressions";
 import { OutputLevelMeter } from "./avatar/OutputLevelMeter";
+import { useAvatarState } from "./avatar/useAvatarState";
 import { playArkitSequence } from "./avatar/playArkitSequence";
 import { useExpressionSource } from "./avatar/useExpressionSource";
 import type { Emotion } from "./realtime/types";
@@ -41,6 +42,7 @@ function App() {
     transcript,
     emotion,
     remoteStream,
+    userSpeaking,
     connect,
     disconnect,
     getOutputLevel,
@@ -61,6 +63,9 @@ function App() {
 
   const isLive = status === "connected";
   const isBusy = status === "connecting";
+  const avatar = useAvatarState(isLive, userSpeaking, getOutputLevel);
+  const avatarStateLabel =
+    avatar.state === "Responding" ? "Speaking" : avatar.state;
 
   // Live lip-sync: stream the assistant audio to the audio2expression service
   // and let the returned ARKit frames drive the face.
@@ -123,7 +128,9 @@ function App() {
     <div className="app">
       <header className="app-header">
         <h1>Realtime Interactive Avatar</h1>
-        <p className="subtitle">Phase 3 — avatar expression rig</p>
+        <p className="subtitle">
+          Talk to a photoreal avatar — reconstruct, lip-sync, emote
+        </p>
       </header>
 
       <main className="app-main">
@@ -132,7 +139,11 @@ function App() {
             key={assetUrl ?? "none"}
             assetUrl={assetUrl}
             getExpressionData={expression.getExpressionData}
+            getChatState={avatar.getChatState}
           />
+          <span className="avatar-state" aria-live="polite">
+            {avatarStateLabel}
+          </span>
         </section>
 
         <section className="control-pane" aria-label="Session">

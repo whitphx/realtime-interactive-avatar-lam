@@ -27,6 +27,8 @@ export function useRealtimeSession() {
   // The assistant audio track, exposed so the audio2expression transport can
   // tap the same stream that drives playback.
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  // Server-VAD: true while the user is speaking (drives barge-in → Listening).
+  const [userSpeaking, setUserSpeaking] = useState(false);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const dcRef = useRef<RTCDataChannel | null>(null);
@@ -58,6 +60,7 @@ export function useRealtimeSession() {
     }
 
     setRemoteStream(null);
+    setUserSpeaking(false);
     setStatus("idle");
   }, []);
 
@@ -93,6 +96,16 @@ export function useRealtimeSession() {
           i === prev.length - 1 ? { ...e, done: true } : e,
         ),
       );
+      return;
+    }
+
+    // Server-VAD barge-in: the user started/stopped talking.
+    if (type === "input_audio_buffer.speech_started") {
+      setUserSpeaking(true);
+      return;
+    }
+    if (type === "input_audio_buffer.speech_stopped") {
+      setUserSpeaking(false);
       return;
     }
 
@@ -224,6 +237,7 @@ export function useRealtimeSession() {
     transcript,
     emotion,
     remoteStream,
+    userSpeaking,
     connect,
     disconnect,
     getOutputLevel,

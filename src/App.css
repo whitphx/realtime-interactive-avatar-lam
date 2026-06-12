@@ -28,7 +28,19 @@
 
 /* Avatar stage */
 .stage-pane {
+  position: relative;
   min-block-size: 420px;
+}
+.avatar-state {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline-start: 0.6rem;
+  font-size: 0.75rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--muted);
+  pointer-events: none;
 }
 .avatar-stage {
   position: relative;
