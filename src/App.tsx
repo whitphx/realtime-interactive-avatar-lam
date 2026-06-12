@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AvatarStage } from "./avatar/AvatarStage";
+import { emotionToExpression } from "./avatar/emotionExpressions";
 import { OutputLevelMeter } from "./avatar/OutputLevelMeter";
 import { playArkitSequence } from "./avatar/playArkitSequence";
 import { useExpressionSource } from "./avatar/useExpressionSource";
+import type { Emotion } from "./realtime/types";
 import { useReconstruction } from "./avatar/useReconstruction";
 import { Audio2ExpressionTransport } from "./realtime/audio2expression";
 import { createSpeechLikeStream } from "./realtime/testTone";
@@ -67,6 +69,14 @@ function App() {
     void transport.start(AUDIO2EXP_WS_URL, remoteStream);
     return () => transport.stop();
   }, [isLive, remoteStream, transport]);
+
+  // Emotion: a set_emotion tool call sets the avatar's expression base, blended
+  // under the lip-sync.
+  useEffect(() => {
+    expression.setBase(
+      emotion ? emotionToExpression(emotion.emotion, emotion.intensity) : null,
+    );
+  }, [emotion, expression]);
 
   async function onPhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -164,6 +174,35 @@ function App() {
               >
                 {lipTesting ? "Stop lip-sync" : "Test lip-sync"}
               </button>
+            )}
+            {import.meta.env.DEV && (
+              <label className="emotion-picker">
+                <span className="sr-only">Preview emotion</span>
+                <select
+                  aria-label="Preview emotion"
+                  defaultValue="neutral"
+                  onChange={(e) =>
+                    expression.setBase(
+                      emotionToExpression(e.target.value as Emotion),
+                    )
+                  }
+                >
+                  {(
+                    [
+                      "neutral",
+                      "happy",
+                      "sad",
+                      "angry",
+                      "surprised",
+                      "thinking",
+                    ] as Emotion[]
+                  ).map((em) => (
+                    <option key={em} value={em}>
+                      {em}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
           </div>
 

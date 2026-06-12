@@ -65,8 +65,8 @@ Alternatively, drop a pre-made LAM `.zip` into `public/avatar/` and set
 | 2 | Reconstruction service — photo upload → cached LAM `.zip` (reloads to swap) | ✅ done (orchestrator; GPU backend via `LAM_INFERENCE_URL`) |
 | 3a | Expression rig — push per-frame ARKit weights into `LAM_WebRender` | ✅ done (verified driving the real avatar with a canned sequence) |
 | 3b | Audio2Expression — stream audio → ARKit coeffs → drive face | ✅ client transport done (verified both directions vs a mock); GPU service is a deployable skeleton in `services/audio2exp/` |
-| 4 | Expressions — `set_emotion` tool → avatar face | ⬜ (event plumbing already in place) |
-| 5 | Polish — blink/idle motion, barge-in, listening/speaking states | ⬜ |
+| 4 | Expressions — `set_emotion` tool → avatar face | ✅ done (emotion presets blended under lip-sync, smoothed; verified) |
+| 5 | Polish — blink/idle motion, barge-in, listening/speaking states | ⬜ next |
 
 What's wired today: the data channel already parses the assistant transcript and
 `set_emotion` calls (surfaced in the UI), and the assistant audio is already
