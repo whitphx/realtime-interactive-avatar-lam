@@ -9,6 +9,8 @@ in-browser rendering, lip-sync, and expression control.
 
 > Full technical rationale and the model/stack survey:
 > [`docs/research/avatar-stack-research.md`](docs/research/avatar-stack-research.md).
+> To finish the system on a GPU host (the two neural models):
+> [`docs/gpu-deployment.md`](docs/gpu-deployment.md).
 
 ## Architecture
 

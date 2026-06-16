@@ -1,0 +1,7 @@
+fastapi>=0.115
+uvicorn[standard]>=0.32
+python-multipart>=0.0.9
+# Plus LAM's own deps (torch + CUDA, etc.) — install per LAM's
+# scripts/install/install_cu121.sh. The ARKit export also needs Blender (>4.0)
+# and the Python FBX SDK; see tools/AVATAR_EXPORT_GUIDE.md. Pin those in the GPU
+# image, not here.

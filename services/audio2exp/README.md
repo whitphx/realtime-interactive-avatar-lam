@@ -4,10 +4,12 @@ WebSocket service that turns streamed speech audio into ARKit blendshape frames,
 driving the browser avatar's lip-sync. It's the GPU half of Phase 3b; the client
 half is `src/realtime/audio2expression.ts`.
 
-> **Status: deployable skeleton.** The WebSocket protocol, framing, and 1-second
-> chunking are real and runnable; the model load + forward pass in `server.py`
-> are `TODO` (they need a GPU + LAM weights and aren't exercised in CI). Wire
-> them against LAM_Audio2Expression's streaming inference, then deploy on a GPU.
+> **Status: GPU-ready.** The WebSocket protocol, framing, 1-second chunking, and
+> the model wrapper (against `infer.infer_streaming_audio`) are all written; it
+> just can't run in this repo's CI (needs a GPU + weights + the LAM repo
+> importable). Run with `A2E_STUB=1` to serve a neutral face for connectivity
+> testing without the model. Full deployment runbook:
+> [`../../docs/gpu-deployment.md`](../../docs/gpu-deployment.md).
 
 ## Protocol
 

@@ -36,3 +36,7 @@ public/avatar/*.zip
 *.sln
 *.sw?
 public/avatar/*.json
+
+# Python
+__pycache__/
+*.pyc
